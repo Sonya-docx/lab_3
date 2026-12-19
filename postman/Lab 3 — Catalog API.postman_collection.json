@@ -1,0 +1,935 @@
+{
+  "info": {
+    "_postman_id": "df91fd1a-1799-4df3-82d8-a16b3176dd2e",
+    "name": "Lab 3 — Catalog API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60753589",
+    "_collection_link": "https://go.postman.co/collection/60753589-df91fd1a-1799-4df3-82d8-a16b3176dd2e?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Get catalog",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const product = pm.response.json().data[0];",
+              "",
+              "pm.collectionVariables.set('known_slug', product.slug);",
+              "pm.collectionVariables.set('category', product.category);",
+              "pm.collectionVariables.set('operation', product.operation);",
+              "pm.collectionVariables.set('search', product.title);",
+              "",
+              "// TESTS",
+              "",
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Перші 9 продуктів із 12', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body.data).to.be.an('array').with.lengthOf(9);",
+              "    pm.expect(body.meta.total).to.eql(12);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get product by slug",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Повернуто потрібний продукт', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body.data.slug).to.eql(",
+              "        pm.collectionVariables.get('known_slug')",
+              "    );",
+              "",
+              "    pm.expect(body.data.title).to.be.a('string').and.not.empty;",
+              "    pm.expect(body.data.price).to.be.a('string');",
+              "    pm.expect(body.data.category).to.be.a('string');",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog/{{known_slug}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog",
+            "{{known_slug}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Search by title",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Знайдено продукт за назвою', () => {",
+              "    const body = pm.response.json();",
+              "    const search = pm.collectionVariables.get('search');",
+              "",
+              "    pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+              "",
+              "    pm.expect(",
+              "        body.data.some(product => product.title === search)",
+              "    ).to.eql(true);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?q={{search}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{search}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Find by category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Усі продукти належать до потрібної категорії', () => {",
+              "    const body = pm.response.json();",
+              "    const category = pm.collectionVariables.get('category');",
+              "",
+              "    pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+              "",
+              "    body.data.forEach(product => {",
+              "        pm.expect(product.category).to.eql(category);",
+              "    });",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?category={{category}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "{{category}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Find by operation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Усі продукти мають потрібну операцію', () => {",
+              "    const body = pm.response.json();",
+              "    const operation = pm.collectionVariables.get('operation');",
+              "",
+              "    pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+              "",
+              "    body.data.forEach(product => {",
+              "        pm.expect(product.operation).to.eql(operation);",
+              "    });",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?operation={{operation}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "operation",
+              "value": "{{operation}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Sort by price ascending",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Ціни відсортовані за зростанням', () => {",
+              "    const body = pm.response.json();",
+              "    const prices = body.data.map(product => Number(product.price));",
+              "",
+              "    pm.expect(prices).to.have.lengthOf(12);",
+              "",
+              "    for (let i = 1; i < prices.length; i++) {",
+              "        pm.expect(prices[i]).to.be.at.least(prices[i - 1]);",
+              "    }",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?sort=price_asc&per_page=12",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "sort",
+              "value": "price_asc"
+            },
+            {
+              "key": "per_page",
+              "value": "12"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Sort by price descending",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Ціни відсортовані за спаданням', () => {",
+              "    const body = pm.response.json();",
+              "    const prices = body.data.map(product => Number(product.price));",
+              "",
+              "    pm.expect(prices).to.have.lengthOf(12);",
+              "",
+              "    for (let i = 1; i < prices.length; i++) {",
+              "        pm.expect(prices[i]).to.be.at.most(prices[i - 1]);",
+              "    }",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?sort=price_desc&per_page=12",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "sort",
+              "value": "price_desc"
+            },
+            {
+              "key": "per_page",
+              "value": "12"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Pagination",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Правильна друга сторінка', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body.meta.current_page).to.eql(2);",
+              "    pm.expect(body.meta.per_page).to.eql(9);",
+              "    pm.expect(body.meta.total).to.eql(12);",
+              "    pm.expect(body.meta.last_page).to.eql(2);",
+              "",
+              "    pm.expect(body.data).to.be.an('array').with.lengthOf(3);",
+              "});",
+              "",
+              "pm.test('Посилання пагінації сформовані', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body.links.first).to.be.a('string').and.not.empty;",
+              "    pm.expect(body.links.last).to.be.a('string').and.not.empty;",
+              "    pm.expect(body.links.prev).to.be.a('string').and.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?per_page=9&page=2",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "per_page",
+              "value": "9"
+            },
+            {
+              "key": "page",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Empty data",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 200', () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Порожня вибірка', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body.data).to.be.an('array').that.is.empty;",
+              "    pm.expect(body.meta.total).to.eql(0);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Acceptt",
+            "value": "application/json",
+            "description": "Цей заголовок повідомляє серверу, що клієнт очікує отримати відповідь у форматі JSON.",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?q=absent-lab3-product",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "absent-lab3-product"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Invalid sort",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 422', () => {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Помилка валідації sort', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.errors).to.have.property('sort');",
+              "    pm.expect(body.errors.sort).to.be.an('array').that.is.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Acceptt",
+            "value": "application/json",
+            "description": "Цей заголовок повідомляє серверу, що клієнт очікує отримати відповідь у форматі JSON.",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?sort=invalid",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "sort",
+              "value": "invalid"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Invalid category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 422', () => {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Помилка валідації category', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.errors).to.have.property('category');",
+              "    pm.expect(body.errors.category).to.be.an('array').that.is.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?category=NonexistentCategory",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "NonexistentCategory"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Search query too long",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 422', () => {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Помилка валідації q', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.errors).to.have.property('q');",
+              "    pm.expect(body.errors.q).to.be.an('array').that.is.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?q={{long_search}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{long_search}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Uncorrect page",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 422', () => {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Помилка валідації page', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.errors).to.have.property('page');",
+              "    pm.expect(body.errors.page).to.be.an('array').that.is.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Acceptt",
+            "value": "application/json",
+            "description": "Цей заголовок повідомляє серверу, що клієнт очікує отримати відповідь у форматі JSON.",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?page=0",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Uncorrect per_page",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 422', () => {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Помилка валідації per_page', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.errors).to.have.property('per_page');",
+              "    pm.expect(body.errors.per_page).to.be.an('array').that.is.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/catalog?per_page=10000",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog"
+          ],
+          "query": [
+            {
+              "key": "per_page",
+              "value": "10000"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Missing product",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 404', () => {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Повідомлення про відсутній продукт', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.message).to.be.a('string').and.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Acceptt",
+            "value": "application/json",
+            "description": "Цей заголовок повідомляє серверу, що клієнт очікує отримати відповідь у форматі JSON.",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/catalog/missing-product",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "catalog",
+            "missing-product"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Missing page",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 404', () => {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test('Формат JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type'))",
+              "        .to.include('application/json');",
+              "});",
+              "",
+              "pm.test('Повідомлення про невідомий маршрут', () => {",
+              "    const body = pm.response.json();",
+              "",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.message).to.be.a('string').and.not.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/missing/page",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "missing",
+            "page"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "Accept",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{auth_secret_16w8}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    },
+    {
+      "key": "auth_secret_16w8",
+      "secret": true
+    },
+    {
+      "key": "known_slug",
+      "value": ""
+    },
+    {
+      "key": "category",
+      "value": ""
+    },
+    {
+      "key": "operation",
+      "value": ""
+    },
+    {
+      "key": "search",
+      "value": ""
+    },
+    {
+      "key": "long_search",
+      "value": ""
+    },
+    {
+      "key": "auth_secret_16w8",
+      "secret": true
+    }
+  ]
+}

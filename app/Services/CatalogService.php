@@ -2,113 +2,99 @@
 
 namespace App\Services;
 
-use Faker\Factory;
-use Illuminate\Support\Str;
-use InvalidArgumentException;
+use App\Data\CatalogFilterData;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class CatalogService
 {
-    private array $items = [];
-
-    public function __construct()
+    public function featured(int $limit = 3): Collection
     {
-        $variant = config('catalog.variant');
-        $profile = config("catalog.profiles.{$variant}");
-
-        if (!is_array($profile) || !isset($profile['seed'])) {
-            throw new InvalidArgumentException(
-                "Не знайдено профіль для варіанта {$variant}."
-            );
-        }
-
-        $faker = Factory::create('uk_UA');
-        $faker->seed((int) $profile['seed']);
-
-        $usedSlugs = [];
-
-        // Генеруємо рівно 12 оголошень
-        for ($i = 1; $i <= 12; $i++) {
-            $title = $faker->randomElement($profile['titles']);
-            $category = $faker->randomElement($profile['categories']);
-
-            // Формуємо slug зі стабільних даних
-            $baseSlug = Str::slug(
-                $title . ' ' . $category . ' ' . $profile['operation']
-            );
-
-            $slug = $baseSlug;
-            $suffix = 2;
-
-            // Номер додаємо лише за наявності збігу
-            while (in_array($slug, $usedSlugs, true)) {
-                $slug = $baseSlug . '-' . $suffix;
-                $suffix++;
-            }
-
-            $usedSlugs[] = $slug;
-
-            // Генеруємо атрибути згідно з профілем
-            $attributes = [];
-
-            foreach ($profile['attributes'] as $name => $values) {
-                $attributes[$name] = $faker->randomElement($values);
-            }
-
-            // Генеруємо дату з фіксованого діапазону
-            $publishedAt = $faker
-                ->dateTimeBetween(
-                    '2024-01-01 00:00:00',
-                    '2025-12-31 23:59:59'
-                )
-                ->format('Y-m-d H:i:s');
-
-            $this->items[] = [
-                'id' => $i,
-                'slug' => $slug,
-                'title' => $title,
-                'category' => $category,
-                'operation' => $profile['operation'],
-                'price' => $faker->numberBetween(
-                    $profile['price'][0],
-                    $profile['price'][1]
-                ),
-                'currency' => $profile['currency'],
-                'short_description' => $faker->sentence(8),
-                'description' => $faker->paragraph(3),
-                'image' => 'https://placehold.co/600x400?text='
-                    . urlencode($title),
-                'contact_name' => $faker->name(),
-                'contact_phone' => $faker->phoneNumber(),
-                'contact_email' => $faker->safeEmail(),
-                'status' => 'published',
-                'published_at' => $publishedAt,
-                'attributes' => $attributes,
-            ];
-        }
+        return Product::query()
+            ->with('category')
+            ->where('status', 'published')
+            ->orderByDesc('published_at')
+            ->limit(max(0, $limit))
+            ->get();
     }
 
-    public function featured(int $limit = 3): array
-    {
-        return array_slice(
-            $this->items,
-            0,
-            max(0, $limit)
+    public function paginate(
+        CatalogFilterData $filters
+    ): LengthAwarePaginator {
+
+        $query = Product::query()
+            ->with('category')
+            ->where('status', 'published');
+
+        // Пошук за назвою або коротким описом
+        if ($filters->q !== null && trim($filters->q) !== '') {
+            $q = trim($filters->q);
+
+            $query->where(function (Builder $query) use ($q) {
+                $query->where('title', 'like', "%{$q}%")
+                    ->orWhere('short_description', 'like', "%{$q}%");
+            });
+        }
+
+        // Фільтрація за назвою категорії
+        if ($filters->category !== null && $filters->category !== '') {
+            $query->whereHas('category', function (Builder $query) use ($filters) {
+                $query->where('name', $filters->category);
+            });
+        }
+
+        // Фільтрація за операцією
+        if ($filters->operation !== null && $filters->operation !== '') {
+            $query->where('operation', $filters->operation);
+        }
+
+        // Сортування
+        switch ($filters->sort) {
+            case 'price_asc':
+                $query->orderBy('price')->orderBy('id');
+                break;
+
+            case 'price_desc':
+                $query->orderByDesc('price')->orderByDesc('id');
+                break;
+
+            case 'newest':
+            default:
+                $query->orderByDesc('published_at')
+                    ->orderByDesc('id');
+                break;
+        }
+
+        // Пагінація
+        return $query->paginate(
+            $filters->perPage,
+            ['*'],
+            'page',
+            $filters->page
         );
     }
 
-    public function all(): array
+
+    public function findBySlug(string $slug): Product
     {
-        return $this->items;
+        return Product::query()
+        ->with('category')
+        ->where('slug', $slug)
+        ->where('status', 'published')
+        ->firstOrFail();
     }
 
-    public function findBySlug(string $slug): ?array
-    {
-        foreach ($this->items as $item) {
-            if ($item['slug'] === $slug) {
-                return $item;
-            }
-        }
-
-        return null;
+    public function categories(): Collection {
+        return Category::query()
+                ->orderBy('name')
+                ->get();
     }
+
+    public function count(): int {
+        return Product::query()->count();
+    }
+
 }
