@@ -10,19 +10,29 @@
             <p class="book-hero__lead">Обмінюйтеся книжками або беріть їх в оренду — відкривайте нові історії без зайвих витрат.</p>
             <a class="button" href="{{ route('catalog.index') }}">Переглянути каталог</a>
         </div>
-        <form class="book-search" action="{{ route('catalog.index') }}" method="get">
-            <p class="book-search__title">Знайти наступну книжку</p>
-            <fieldset class="operation-switch">
-                <legend class="visually-hidden">Операція</legend>
-                <label class="operation-switch__option"><input type="radio" name="operation" value="exchange" checked><span>Обмін</span></label>
-                <label class="operation-switch__option"><input type="radio" name="operation" value="rent"><span>Оренда</span></label>
-            </fieldset>
-            <label class="field"><span class="field__label">Назва або автор</span><input class="field__control" type="search" name="query" placeholder="Почніть вводити…" autocomplete="off"></label>
-            <div class="book-search__row">
-                <label class="field"><span class="field__label">Категорія</span><select class="field__control" name="category"><option value="">Усі категорії</option><option>Художня</option><option>Професійна</option><option>Дитяча</option></select></label>
-                <label class="field"><span class="field__label">Бюджет, ₴</span><input class="field__control" type="number" name="budget" placeholder="до 180" min="0"></label>
-            </div>
-            <button class="button button--mustard" type="submit">Шукати в каталозі</button>
+        <form class="book-search"
+            action="{{ route('catalog.index') }}"
+            method="GET">
+
+            <p class="book-search__title">
+                Знайти наступну книжку
+            </p>
+
+            <label class="field">
+                <span class="field__label">Назва або опис</span>
+
+                <input
+                    class="field__control"
+                    type="text"
+                    name="q"
+                    placeholder="Почніть вводити…"
+                    autocomplete="off"
+                >
+            </label>
+
+            <button class="button button--mustard" type="submit">
+                Шукати в каталозі
+            </button>
         </form>
     </section>
 
@@ -38,19 +48,19 @@
         </div>
     </section>
 
-    @if (isset($items[0]))
+    @if ($items->isNotEmpty())
         <section class="reading-note" id="featured" aria-labelledby="book-pick-title">
             <div class="atlas-frame reading-note__media">
                 <img class="atlas-frame__image atlas-frame__image--first" src="{{ asset('images/catalog-books.png') }}" alt="Добірка книжок для обміну та оренди" width="1774" height="887" loading="lazy">
             </div>
             <div class="reading-note__content">
                 <p class="eyebrow">Рекомендація спільноти</p>
-                <h2 class="reading-note__title" id="book-pick-title">{{ $items[0]['title'] }}</h2>
-                <p>{{ $items[0]['description'] }}</p>
+                <h2 class="reading-note__title" id="book-pick-title">{{ $items->first()->title }}</h2>
+                <p>{{ $items->first()->description }}</p>
                 <div class="reading-note__meta">
-                    <span>{{ $items[0]['category'] }}</span><span>{{ $items[0]['operation'] }}</span><strong>{{ $items[0]['price'] }} {{ $items[0]['currency'] }}</strong>
+                    <span>{{ $items->first()->category->name }}</span><span>{{ $items->first()->operation }}</span><strong>{{ $items->first()->price }} {{ $items->first()->currency }}</strong>
                 </div>
-                <a class="button" href="{{ route('catalog.show', ['slug' => $items[0]['slug']]) }}">Переглянути оголошення</a>
+                <a class="button" href="{{ route('catalog.show', ['slug' => $items->first()->slug]) }}">Переглянути оголошення</a>
             </div>
         </section>
     @endif
